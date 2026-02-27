@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Comercio Int - Daniel Rivera</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        header { text-align: center; background-color: #003366; color: white; padding: 10px; border-radius: 8px; margin-bottom: 20px; }
+        
+        #game-setup, #game-area, #score-area { display: none; }
+        .active { display: block !important; }
+
+        .btn { background-color: #0056b3; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; margin: 10px 0; }
+        .btn:hover { background-color: #004494; }
+
+        .question { background: #eef2f5; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 5px solid #0056b3; }
+        .options { margin-top: 10px; }
+        .option-btn { background-color: white; border: 1px solid #ccc; padding: 10px; width: 100%; text-align: left; margin-bottom: 5px; border-radius: 5px; cursor: pointer; display: block;}
+        .option-btn:hover { background-color: #e0e0e0; }
+        .correct { background-color: #c8e6c9 !important; border-color: #2e7d32 !important; }
+        .incorrect { background-color: #ffcdd2 !important; border-color: #c62828 !important; }
+
+        #timer { font-size: 20px; font-weight: bold; text-align: center; color: #d32f2f; margin-bottom: 10px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f2f2f2; }
+
+        .hack-section { margin-top: 20px; padding: 10px; background-color: #fff3cd; border: 1px solid #ffeeba; border-radius: 5px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Quiz de Comercio Internacional</h1>
+        <p>Hecho por: <strong>Daniel Rivera</strong></p>
+    </header>
+
+    <div id="game-setup" class="active">
+        <h2>Bienvenido al juego de repaso</h2>
+        <p>Responde las 31 preguntas lo más rápido posible.</p>
+        <input type="text" id="playerName" placeholder="Ingresa tu nombre" style="padding:10px; width:200px;">
+        <br>
+        <button class="btn" onclick="startGame()">Iniciar Juego</button>
+    </div>
+
+    <div id="game-area">
+        <div id="timer">Tiempo: 0s</div>
+        <div id="question-container"></div>
+        
+        <div class="hack-section">
+            <input type="password" id="hackPass" placeholder="Código secreto...">
+            <button class="btn" style="padding:5px 10px; font-size:12px;" onclick="activateHack()">Activar Hack</button>
+        </div>
+    </div>
+
+    <div id="score-area">
+        <h2>¡Juego Terminado!</h2>
+        <p id="final-score"></p>
+        <h3>Tabla de Honor</h3>
+        <table id="leaderboard">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Tiempo</th>
+                    <th>Puntuación</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <button class="btn" onclick="location.reload()">Jugar de nuevo</button>
+    </div>
+</div>
+
+<script>
+    // Datos del Quiz
+    const quizData = [
+        { q: "Críticas de la evolución Moderna", a: "Competencia imperfecta, costos de transporte y efectos en el empleo" },
+        { q: "¿Qué es la teoría Keynesiana?", a: "Sostiene que la intervención del estado es fundamental para estabilizar la economía" },
+        { q: "¿Principios Fundamentales de la Teoría Keynesiana?", a: "Foco en la demanda agregada, intervención estatal, precios y salarios rígidos" },
+        { q: "¿Qué son los términos de intercambio?", a: "Miden el precio de las exportaciones de un país respecto a sus importaciones" },
+        { q: "¿Qué son las barreras arancelarias?", a: "Impuestos aplicados a los bienes importados" },
+        { q: "¿Cuáles son los términos de intercambio (5 elementos)?", a: "Definición, Impacto de crecimiento, Contexto en México, Tendencias, Crecimiento económico" },
+        { q: "¿Qué son las barreras no arancelarias?", a: "Medidas distintas a los impuestos que regulan la entrada o salida de mercancías" },
+        { q: "Normas de origen y tratado nacional", a: "Origen: requisitos acuerdos; Trato nacional: productos extranjeros reciben mismo trato" },
+        { q: "¿Qué son las restricciones a las prácticas comerciales?", a: "Medidas gubernamentales o reglas internas que limitan el flujo de bienes" },
+        { q: "¿Qué es el embargo?", a: "Prohibición total del comercio con un país o de productos específicos" },
+        { q: "¿Qué es el análisis de la demanda?", a: "Cantidad que los consumidores están dispuestos a comprar a diversos precios" },
+        { q: "¿Qué es el análisis de la oferta?", a: "Cantidad de bienes que los productores están dispuestos a vender" },
+        { q: "¿Qué implican las estrategias de precio de exportación?", a: "Definir valor considerando costos, logística, aranceles, competencia y mercado" },
+        { q: "¿Factores clave para determinar el precio?", a: "Incoterms, costos de exportación, análisis de mercado, competitividad y posicionamiento" },
+        { q: "Documentación para ADUANA en México (Importación)", a: "Pedimento, Factura, Transporte, Padrón, Certificado Origen, Lista empaque" },
+        { q: "¿Qué es el punto de equilibrio?", a: "Cantidad demandada es igual a la cantidad ofrecida" },
+        { q: "¿Qué es el costo de oportunidad?", a: "Producir aquello en lo que se es relativamente mejor sacrificando menos" },
+        { q: "¿Qué es la ley de la demanda?", a: "Si el precio sube, demanda baja; si precio baja, demanda sube" },
+        { q: "¿Qué es el etiquetado y empaque?", a: "Normas específicas que deben cumplir los productos" },
+        { q: "¿Qué son los contratos de las restricciones comerciales internas?", a: "Contratos comerciales existentes" },
+        { q: "¿Qué es el impacto de crecimiento?", a: "Índice > 100 indica mayor capacidad para adquirir productos extranjeros" },
+        { q: "¿Qué son las cuotas de importación?", a: "Límites físicos al volumen de productos que pueden entrar" },
+        { q: "¿Qué es un productor?", a: "Agente que representa la oferta y depende de costos y tecnología" },
+        { q: "¿Qué es proyectar oferta y demanda?", a: "Usar datos históricos o estudios de mercado para predecir comportamientos" },
+        { q: "¿Qué es un consumidor?", a: "Agente económico que compra y utiliza bienes para satisfacer necesidades" },
+        { q: "¿Qué es el despacho aduanero?", a: "Trámites realizados ante la aduana para autorizar entrada/salida de mercancías" },
+        { q: "¿Qué es la aduana del despacho?", a: "Autoridad encargada de fiscalizar, autorizar y cobrar impuestos" },
+        { q: "¿Qué es la ventaja comparativa?", a: "Producir bienes a un costo de oportunidad menor que otro" },
+        { q: "¿Qué permite el sistema de precios?", a: "Intercambio más eficiente (según tus notas: mayores costos)" },
+        { q: "3 estrategias de fijación de precios de exportación", a: "Basada en costos, Basada en el mercado, Basada en la competencia" },
+        { q: "¿Cómo se calculan los términos de intercambio?", a: "(Precio exportaciones / Precio importaciones) X 100" }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let time = 0;
+    let timerInterval;
+    let playerName = "";
+
+    function startGame() {
+        playerName = document.getElementById('playerName').value || "Anónimo";
+        document.getElementById('game-setup').classList.remove('active');
+        document.getElementById('game-area').classList.add('active');
+        startTimer();
+        showQuestion();
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            time++;
+            document.getElementById('timer').textContent = "Tiempo: " + time + "s";
+        }, 1000);
+    }
+
+    function showQuestion() {
+        if (currentQuestion >= quizData.length) {
+            endGame();
+            return;
+        }
+
+        const container = document.getElementById('question-container');
+        const qData = quizData[currentQuestion];
+        
+        // Crear opciones falsas aleatorias
+        let options = [qData.a];
+        while (options.length < 3) {
+            let randQ = quizData[Math.floor(Math.random() * quizData.length)].a;
+            if (!options.includes(randQ)) options.push(randQ);
+        }
+        options.sort(() => Math.random() - 0.5);
+
+        container.innerHTML = `
+            <div class="question">
+                <h3>Pregunta ${currentQuestion + 1}/${quizData.length}</h3>
+                <p>${qData.q}</p>
+                <div class="options">
+                    ${options.map(opt => `<button class="option-btn" onclick="checkAnswer(this, '${opt.replace(/'/g, "\\'")}')">${opt}</button>`).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    function checkAnswer(btn, answer) {
+        const correct = quizData[currentQuestion].a;
+        if (answer === correct) {
+            score++;
+            btn.classList.add('correct');
+        } else {
+            btn.classList.add('incorrect');
+            document.querySelectorAll('.option-btn').forEach(b => {
+                if (b.textContent === correct) b.classList.add('correct');
+            });
+        }
+        
+        currentQuestion++;
+        setTimeout(showQuestion, 500);
+    }
+
+    // --- FUNCIÓN HACK ---
+    function activateHack() {
+        const pass = document.getElementById('hackPass').value;
+        if (pass === "hola123") {
+            score = quizData.length;
+            time = 1;
+            endGame();
+        } else {
+            alert("Código incorrecto");
+        }
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        document.getElementById('game-area').classList.remove('active');
+        document.getElementById('score-area').classList.add('active');
+        document.getElementById('final-score').textContent = `${playerName}, obtuviste ${score} de ${quizData.length} puntos en ${time} segundos.`;
+        
+        updateLeaderboard();
+    }
+
+    function updateLeaderboard() {
+        let board = JSON.parse(localStorage.getItem('leaderboard')) || [];
+        board.push({ name: playerName, score: score, time: time });
+        // Ordenar: Mejor puntuación primero, luego menor tiempo
+        board.sort((a, b) => b.score - a.score || a.time - b.time);
+        localStorage.setItem('leaderboard', JSON.stringify(board));
+
+        const tbody = document.getElementById('leaderboard').getElementsByTagName('tbody')[0];
+        tbody.innerHTML = ""; // Limpiar tabla antes de recargar
+        board.slice(0, 10).forEach(entry => {
+            let row = tbody.insertRow();
+            row.insertCell(0).textContent = entry.name;
+            row.insertCell(1).textContent = entry.time + "s";
+            row.insertCell(2).textContent = entry.score;
+        });
+    }
+</script>
+
+</body>
+</html>
